@@ -1,4 +1,5 @@
 # loop-claudecode
+[![Gitee](https://img.shields.io/badge/Gitee-mirror-c71d23?logo=gitee)](https://gitee.com/perrylink/loop-claudecode)
 
 > **Set a goal. Let the loop complete it.** — A goal-driven, fully autonomous development closed-loop meta-skill for Claude Code.
 
