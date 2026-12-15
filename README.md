@@ -152,6 +152,22 @@ cd loop-claudecode && bash install.sh
 
 **Modes:** `auto` (default, fully automatic) | `safe` (pauses at key decisions for confirmation) | `collaborative` (pauses at all decisions) | `unsafe` (minimum safety enforcement — irreversible ops still blocked)
 
+### Installing the Safety Gates (Optional)
+
+```bash
+# 1. Install the skill together with the G1/G2/G3 hook scripts
+bash install.sh --with-hooks
+
+# 2. Register the hooks in your project (idempotent — safe to re-run)
+cd /path/to/your/project
+bash ~/.claude/skills/loop-claudecode/hooks/install-gates.sh
+
+# 3. Inspect the registered hooks
+jq '.hooks' .claude/settings.local.json   # or .claude/settings.json
+```
+
+`install-gates.sh` must be run in a project directory that contains `.claude/` (or with `CLAUDE_PROJECT_DIR` set). It backs up the existing settings file, makes the hook scripts executable, and de-duplicates by command so repeated runs do not register the same hook twice.
+
 ---
 
 ## &#x2753; FAQ
@@ -337,6 +353,22 @@ claude --resume
 ```
 
 **模式:** `auto`（默认，全自动）| `safe`（关键决策暂停确认）| `collaborative`（所有决策暂停确认）| `unsafe`（最小安全强制 — 不可逆操作仍被阻止）
+
+### 安装安全闸门（可选）
+
+```bash
+# 1. 安装技能与 G1/G2/G3 Hook 脚本
+bash install.sh --with-hooks
+
+# 2. 在项目里注册 Hook（幂等，可重复执行）
+cd /path/to/your/project
+bash ~/.claude/skills/loop-claudecode/hooks/install-gates.sh
+
+# 3. 查看已注册的 Hook
+jq '.hooks' .claude/settings.local.json   # 没有该文件时为 .claude/settings.json
+```
+
+`install-gates.sh` 需要在包含 `.claude/` 的项目目录中运行（或设置 `CLAUDE_PROJECT_DIR`）。它会备份现有 settings 文件、为 Hook 脚本补上可执行权限，并按 command 去重 —— 重复运行不会重复注册同一 Hook。
 
 ### 国内镜像安装（中国大陆用户）
 

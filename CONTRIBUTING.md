@@ -45,8 +45,9 @@ bash install.sh
 python tools/validator.py state.json.template   # may report schema warnings for template-only fields
 python tools/test_runner.py --verbose
 
-# 4. (Optional) Install dev dependencies for linting
+# 4. Install dev dependencies and run the hook regression tests (requires jq)
 pip install pytest jsonschema
+pytest -q
 ```
 
 ## Code Standards
@@ -58,6 +59,7 @@ pip install pytest jsonschema
 Run before submitting a PR:
 ```bash
 python tools/test_runner.py        # All 6 Golden Tests (T1-T6) must pass
+pytest -q                          # Hook regression tests (G2/G3/install-gates); skipped without jq
 # Note: validator.py on template files may report schema warnings (template uses `_ref` placeholders).
 # Use --check-template mode if implemented, or validate against a runtime state.json for full checking.
 python tools/validator.py state.json.template  # Schema validation must pass

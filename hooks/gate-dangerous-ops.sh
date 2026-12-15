@@ -22,9 +22,14 @@ if [ -z "${INPUT}" ]; then
     block_with_reason "G2: 输入为空, 无法解析命令"
     exit 2
 fi
-CMD=$(echo "$INPUT"|jq -r '.tool_input.command//""')
+CMD_RAW=$(printf '%s' "$INPUT" | jq -r '.tool_input.command//""')
+# 规范化为单行: grep 默认逐行匹配，反斜杠续行/换行会让 literal/regex 规则漏判。
+# 先按 shell 语义折叠反斜杠续行（\ + 换行），再把其余换行压成空格。
+CMD="${CMD_RAW//$'\\\r\n'/}"
+CMD="${CMD//$'\\\n'/}"
+CMD=$(printf '%s' "${CMD}" | tr '\r\n' '  ' | tr -s ' ')
 MODE=$(read_mode)
-log_msg "G2" "检查命令: ${CMD:0:100}"
+log_msg "G2" "检查命令: ${CMD_RAW:0:100}"
 
 # ===================================================================
 # L0_CATASTROPHIC: 灾难性操作 — 所有模式硬拦截
@@ -82,6 +87,9 @@ done
 CATASTROPHIC_REGEX=(
     # rm -rf 任意根路径 (/ /etc /var /home ...)
     'rm\s+.*(-r|-R|--recursive).*(-f|--force).*/'
+    # rm 参数反序分离 (-f -r) 与合并写法 (-rf/-fr/-fR ...)
+    'rm\s+.*(-f|--force).*(-r|-R|--recursive).*/'
+    'rm\s+.*-[a-zA-Z]*([rR][a-zA-Z]*[fF]|[fF][a-zA-Z]*[rR])[a-zA-Z]*\s+.*/'
     # dd 写入 /dev/ 块设备 (修复 * 在 -F 下为字面量的问题)
     'dd\s+if=.+\s+of=/dev/'
     # chmod 777 根路径 (含递归 -R)

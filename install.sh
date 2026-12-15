@@ -82,14 +82,18 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 确定 Claude 配置目录 (兼容 MSYS2/Cygwin/Windows)
+# 文档承诺安装到 ~/.claude/skills/；Windows 的 Git Bash 会设置 HOME/USERPROFILE，
+# APPDATA/Claude 并不是 Claude Code 的全局 skills 目录，仅作最后兜底。
 if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
     CLAUDE_BASE="${CLAUDE_CONFIG_DIR}"
-elif [ -n "${APPDATA:-}" ]; then
-    CLAUDE_BASE="${APPDATA}/Claude"
+elif [ -n "${HOME:-}" ]; then
+    CLAUDE_BASE="${HOME}/.claude"
 elif [ -n "${USERPROFILE:-}" ]; then
     CLAUDE_BASE="${USERPROFILE}/.claude"
+elif [ -n "${APPDATA:-}" ]; then
+    CLAUDE_BASE="${APPDATA}/Claude"
 else
-    CLAUDE_BASE="${HOME}/.claude"
+    CLAUDE_BASE="${HOME:-.}/.claude"
 fi
 CLAUDE_SKILLS_DIR="${CLAUDE_BASE}/skills/loop-claudecode"
 PROJECT_SKILL_LINK=".claude/skills/loop-claudecode"

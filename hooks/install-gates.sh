@@ -34,20 +34,32 @@ fi
 
 HOOK_PATH="${SCRIPT_DIR}"
 
-# 备份原始 settings 文件
-cp "${SETTINGS_FILE}" "${SETTINGS_FILE}.bak-$(date +%s)"
+# 确保要注册的 Hook 脚本可执行（仓库内 .sh 可能以 0644 检出）
+for hook_script in gate-state-guard.sh gate-dangerous-ops.sh gate-completion-stop.sh common.sh; do
+    if [ -f "${HOOK_PATH}/${hook_script}" ]; then
+        chmod +x "${HOOK_PATH}/${hook_script}" 2>/dev/null || true
+    fi
+done
 
-# 构建 Hook 配置 JSON (单次 jq 调用, 使用 + 追加而非 = 覆盖, 保留其他插件的 Hook 配置)
+# 备份原始 settings 文件
+cp "${SETTINGS_FILE}" "${SETTINGS_FILE}.bak-$(date +%s)-$$"
+
+# 构建 Hook 配置 JSON (保留其他插件的 Hook 配置；按 command 去重后再追加，保证幂等)
 # G1 matcher 为空字符串意味着每次工具调用都触发 —— 防御深度考量（所有工具调用都经过 G1 快速路径检查）
 echo "部署 Gate Hooks: G1 (State Guard) + G2 (Dangerous Ops) + G3 (Completion Stop) ..."
 jq --arg hp1 "${HOOK_PATH}/gate-state-guard.sh" \
    --arg hp2 "${HOOK_PATH}/gate-dangerous-ops.sh" \
    --arg hp3 "${HOOK_PATH}/gate-completion-stop.sh" \
-   '.hooks.PreToolUse = ((.hooks.PreToolUse // []) + [
+   'def without_command($cmd):
+      map(select(([.hooks[]?.command] | index($cmd)) | not));
+    .hooks.PreToolUse = (((.hooks.PreToolUse // [])
+       | without_command($hp1)
+       | without_command($hp2)) + [
      {"matcher":"","hooks":[{"type":"command","command":$hp1}]},
      {"matcher":"Bash","hooks":[{"type":"command","command":$hp2}]}
    ]) |
-   .hooks.Stop = ((.hooks.Stop // []) + [
+   .hooks.Stop = (((.hooks.Stop // [])
+       | without_command($hp3)) + [
      {"matcher":"","hooks":[{"type":"command","command":$hp3}]}
    ])' \
    "${SETTINGS_FILE}" > "${SETTINGS_FILE}.tmp" && mv "${SETTINGS_FILE}.tmp" "${SETTINGS_FILE}"

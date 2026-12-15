@@ -46,7 +46,13 @@ if [ "${MODE}" = "unsafe" ]; then
         exit 2
     fi
     # 结构检查: 至少3个 Markdown 标题, 或至少一个代码块
-    HEADING_COUNT=$(grep -c '^#{1,3} ' "${VERIFY_FILE}" 2>/dev/null || echo 0)
+    # 注意: grep -c 无匹配时已输出 "0" 且退出码为 1；不能再用 `|| echo 0`
+    # （否则会得到两行 "0\n0"，[ -lt ] 报错导致检查被静默跳过）。
+    # 使用 -E（BRE 下 {1,3} 是字面量，会导致标题计数恒为 0）
+    HEADING_COUNT=$(grep -cE '^#{1,3} ' "${VERIFY_FILE}" 2>/dev/null || true)
+    case "${HEADING_COUNT}" in
+        ''|*[!0-9]*) HEADING_COUNT=0 ;;
+    esac
     if [ "${HEADING_COUNT}" -lt 3 ] && ! grep -q '```' "${VERIFY_FILE}"; then
         block_with_reason "G3_L3: 10-verification.md 结构化不足 (标题<3且无代码块)"
         exit 2
